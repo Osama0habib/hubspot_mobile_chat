@@ -50,6 +50,7 @@ android {
     dependencies {
         // HubSpot Mobile Chat SDK (exact pin, no ranges). Latest at time of writing.
         implementation "com.hubspot.mobilechatsdk:mobile-chat-sdk-android:1.0.8"
+        implementation "androidx.webkit:webkit:1.11.0"
         // suspend APIs (setPushToken, logout) are called from the plugin via coroutines.
         implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1"
         // Push: app owns FCM; plugin's optional FirebaseMessagingService needs this.

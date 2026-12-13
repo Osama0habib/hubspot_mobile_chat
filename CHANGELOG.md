@@ -1,3 +1,14 @@
+## Unreleased
+
+* Optional chat theming: `openChat(theme: HubspotChatTheme(...))`. Each app
+  passes its own colors (background, surface, text, secondary text, border,
+  accent, on-accent, link), an optional `brightness`, and optional extra CSS.
+  Without a theme the chat is unchanged.
+* HubSpot's SDKs have no theming API, so the plugin injects CSS into the chat
+  page (iOS: `WKUserScript` on all frames; Android: `addDocumentStartJavaScript`).
+  It targets HubSpot's markup, which can change: re-check after SDK updates.
+* Android: adds `androidx.webkit:webkit:1.11.0`.
+
 ## 0.0.1
 
 Initial release.

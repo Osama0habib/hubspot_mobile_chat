@@ -37,6 +37,18 @@ class PushData {
   Map<String?, String?>? raw;
 }
 
+/// Optional chat appearance, built on the Dart side from `HubspotChatTheme`.
+/// Native only injects [css] into the chat page and, when [dark] is set,
+/// forces the chat window's light/dark appearance. [background] (ARGB) paints
+/// the native area around the page (Android window, system bars).
+class ChatThemePayload {
+  ChatThemePayload({required this.css, this.dark, this.background});
+
+  String css;
+  bool? dark;
+  int? background;
+}
+
 /// Dart -> native. Implemented by the Kotlin/Swift plugin classes, which forward
 /// to the native HubspotManager. Holds zero logic on the Dart side.
 @HostApi()
@@ -54,9 +66,10 @@ abstract class HubspotHostApi {
   void setChatProperties(Map<String, String> properties);
 
   /// Present the HubSpot chat UI. Optional [chatFlow] targets a flow; optional
-  /// [pushData] opens the conversation referenced by a tapped notification.
+  /// [pushData] opens the conversation referenced by a tapped notification;
+  /// optional [theme] restyles the chat page (null keeps HubSpot's look).
   @async
-  void openChat(String? chatFlow, PushData? pushData);
+  void openChat(String? chatFlow, PushData? pushData, ChatThemePayload? theme);
 
   /// Forward an app-obtained FCM/APNs token to the SDK.
   @async
