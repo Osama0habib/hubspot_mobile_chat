@@ -1,4 +1,4 @@
-## Unreleased
+## 1.1.0
 
 * Optional chat theming: `openChat(theme: HubspotChatTheme(...))`. Each app
   passes its own colors (background, surface, text, secondary text, border,
