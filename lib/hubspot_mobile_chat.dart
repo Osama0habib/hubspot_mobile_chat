@@ -3,9 +3,11 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/services.dart' show PlatformException;
 
+import 'src/chat_theme.dart';
 import 'src/messages.g.dart';
 import 'src/models.dart';
 
+export 'src/chat_theme.dart' show HubspotChatTheme;
 export 'src/models.dart' show ChatPropertyKey, PushData, HubspotConfigError;
 
 /// Thin Dart facade over HubSpot's native Mobile Chat SDKs.
@@ -74,9 +76,13 @@ class HubspotMobileChat {
       _guard(() => _api.setChatProperties(properties));
 
   /// Present the HubSpot chat UI (FR-005). [chatFlow] optionally targets a flow;
-  /// [pushData] opens the conversation referenced by a tapped notification.
-  Future<void> openChat({String? chatFlow, PushData? pushData}) =>
-      _guard(() => _api.openChat(chatFlow, pushData));
+  /// [pushData] opens the conversation referenced by a tapped notification;
+  /// [theme] optionally restyles the chat page (null keeps HubSpot's look).
+  Future<void> openChat({
+    String? chatFlow,
+    PushData? pushData,
+    HubspotChatTheme? theme,
+  }) => _guard(() => _api.openChat(chatFlow, pushData, theme?.toPayload()));
 
   /// Forward an app-obtained FCM/APNs push token to the SDK (FR-007).
   Future<void> registerPushToken(String token) {

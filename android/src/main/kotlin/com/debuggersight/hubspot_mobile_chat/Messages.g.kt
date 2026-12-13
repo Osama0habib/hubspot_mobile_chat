@@ -94,6 +94,37 @@ data class PushData (
     )
   }
 }
+
+/**
+ * Optional chat appearance, built on the Dart side from `HubspotChatTheme`.
+ * Native only injects [css] into the chat page and, when [dark] is set,
+ * forces the chat window's light/dark appearance. [background] (ARGB) paints
+ * the native area around the page (Android window, system bars).
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class ChatThemePayload (
+  val css: String,
+  val dark: Boolean? = null,
+  val background: Long? = null
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): ChatThemePayload {
+      val css = pigeonVar_list[0] as String
+      val dark = pigeonVar_list[1] as Boolean?
+      val background = pigeonVar_list[2] as Long?
+      return ChatThemePayload(css, dark, background)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      css,
+      dark,
+      background,
+    )
+  }
+}
 private open class MessagesPigeonCodec : StandardMessageCodec() {
   override fun readValueOfType(type: Byte, buffer: ByteBuffer): Any? {
     return when (type) {
@@ -107,6 +138,11 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
           PushData.fromList(it)
         }
       }
+      131.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          ChatThemePayload.fromList(it)
+        }
+      }
       else -> super.readValueOfType(type, buffer)
     }
   }
@@ -118,6 +154,10 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
       }
       is PushData -> {
         stream.write(130)
+        writeValue(stream, value.toList())
+      }
+      is ChatThemePayload -> {
+        stream.write(131)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -141,9 +181,10 @@ interface HubspotHostApi {
   fun setChatProperties(properties: Map<String, String>, callback: (Result<Unit>) -> Unit)
   /**
    * Present the HubSpot chat UI. Optional [chatFlow] targets a flow; optional
-   * [pushData] opens the conversation referenced by a tapped notification.
+   * [pushData] opens the conversation referenced by a tapped notification;
+   * optional [theme] restyles the chat page (null keeps HubSpot's look).
    */
-  fun openChat(chatFlow: String?, pushData: PushData?, callback: (Result<Unit>) -> Unit)
+  fun openChat(chatFlow: String?, pushData: PushData?, theme: ChatThemePayload?, callback: (Result<Unit>) -> Unit)
   /** Forward an app-obtained FCM/APNs token to the SDK. */
   fun registerPushToken(token: String, callback: (Result<Unit>) -> Unit)
   /** Clear stored identity and properties for future sessions. */
@@ -221,7 +262,8 @@ interface HubspotHostApi {
             val args = message as List<Any?>
             val chatFlowArg = args[0] as String?
             val pushDataArg = args[1] as PushData?
-            api.openChat(chatFlowArg, pushDataArg) { result: Result<Unit> ->
+            val themeArg = args[2] as ChatThemePayload?
+            api.openChat(chatFlowArg, pushDataArg, themeArg) { result: Result<Unit> ->
               val error = result.exceptionOrNull()
               if (error != null) {
                 reply.reply(wrapError(error))

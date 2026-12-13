@@ -4,7 +4,7 @@
 #
 Pod::Spec.new do |s|
   s.name             = 'hubspot_mobile_chat'
-  s.version          = '0.0.1'
+  s.version          = '1.1.0'
   s.summary          = "Flutter plugin wrapping HubSpot's native Mobile Chat SDKs."
   s.description      = <<-DESC
 Flutter plugin wrapping HubSpot's native Android & iOS Mobile Chat SDKs.

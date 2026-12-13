@@ -108,6 +108,39 @@ struct PushData {
   }
 }
 
+/// Optional chat appearance, built on the Dart side from `HubspotChatTheme`.
+/// Native only injects [css] into the chat page and, when [dark] is set,
+/// forces the chat window's light/dark appearance. [background] (ARGB) paints
+/// the native area around the page (Android window, system bars).
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct ChatThemePayload {
+  var css: String
+  var dark: Bool? = nil
+  var background: Int64? = nil
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> ChatThemePayload? {
+    let css = pigeonVar_list[0] as! String
+    let dark: Bool? = nilOrValue(pigeonVar_list[1])
+    let background: Int64? = nilOrValue(pigeonVar_list[2])
+
+    return ChatThemePayload(
+      css: css,
+      dark: dark,
+      background: background
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      css,
+      dark,
+      background,
+    ]
+  }
+}
+
 private class MessagesPigeonCodecReader: FlutterStandardReader {
   override func readValue(ofType type: UInt8) -> Any? {
     switch type {
@@ -119,6 +152,8 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
       return nil
     case 130:
       return PushData.fromList(self.readValue() as! [Any?])
+    case 131:
+      return ChatThemePayload.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
     }
@@ -132,6 +167,9 @@ private class MessagesPigeonCodecWriter: FlutterStandardWriter {
       super.writeValue(value.rawValue)
     } else if let value = value as? PushData {
       super.writeByte(130)
+      super.writeValue(value.toList())
+    } else if let value = value as? ChatThemePayload {
+      super.writeByte(131)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -166,8 +204,9 @@ protocol HubspotHostApi {
   /// Set custom chat properties for the current app session.
   func setChatProperties(properties: [String: String], completion: @escaping (Result<Void, Error>) -> Void)
   /// Present the HubSpot chat UI. Optional [chatFlow] targets a flow; optional
-  /// [pushData] opens the conversation referenced by a tapped notification.
-  func openChat(chatFlow: String?, pushData: PushData?, completion: @escaping (Result<Void, Error>) -> Void)
+  /// [pushData] opens the conversation referenced by a tapped notification;
+  /// optional [theme] restyles the chat page (null keeps HubSpot's look).
+  func openChat(chatFlow: String?, pushData: PushData?, theme: ChatThemePayload?, completion: @escaping (Result<Void, Error>) -> Void)
   /// Forward an app-obtained FCM/APNs token to the SDK.
   func registerPushToken(token: String, completion: @escaping (Result<Void, Error>) -> Void)
   /// Clear stored identity and properties for future sessions.
@@ -234,14 +273,16 @@ class HubspotHostApiSetup {
       setChatPropertiesChannel.setMessageHandler(nil)
     }
     /// Present the HubSpot chat UI. Optional [chatFlow] targets a flow; optional
-    /// [pushData] opens the conversation referenced by a tapped notification.
+    /// [pushData] opens the conversation referenced by a tapped notification;
+    /// optional [theme] restyles the chat page (null keeps HubSpot's look).
     let openChatChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.hubspot_mobile_chat.HubspotHostApi.openChat\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       openChatChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let chatFlowArg: String? = nilOrValue(args[0])
         let pushDataArg: PushData? = nilOrValue(args[1])
-        api.openChat(chatFlow: chatFlowArg, pushData: pushDataArg) { result in
+        let themeArg: ChatThemePayload? = nilOrValue(args[2])
+        api.openChat(chatFlow: chatFlowArg, pushData: pushDataArg, theme: themeArg) { result in
           switch result {
           case .success:
             reply(wrapResult(nil))

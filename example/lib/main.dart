@@ -90,6 +90,16 @@ class _MyAppState extends State<MyApp> {
                 }),
                 child: const Text('Open Chat'),
               ),
+              ElevatedButton(
+                onPressed: () => _run('Open chat (dark)', () {
+                  final flow = _flowCtrl.text.trim();
+                  return _hubspot.openChat(
+                    chatFlow: flow.isEmpty ? null : flow,
+                    theme: _darkTheme,
+                  );
+                }),
+                child: const Text('Open Chat (dark theme)'),
+              ),
               const Divider(),
               // US2
               TextField(
@@ -140,3 +150,16 @@ class _MyAppState extends State<MyApp> {
     );
   }
 }
+
+/// Sample dark theme for the chat. Each app passes its own colors.
+const _darkTheme = HubspotChatTheme(
+  brightness: Brightness.dark,
+  background: Color(0xFF121212),
+  surface: Color(0xFF2A2A2A),
+  text: Color(0xFFFFFFFF),
+  secondaryText: Color(0xFFB3B3B3),
+  border: Color(0x33FFFFFF),
+  accent: Color(0xFF6750A4),
+  onAccent: Color(0xFFFFFFFF),
+  link: Color(0xFFD0BCFF),
+);

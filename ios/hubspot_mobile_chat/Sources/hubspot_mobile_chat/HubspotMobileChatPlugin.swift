@@ -16,6 +16,8 @@ private let configErrorCode = "hubspot_config_error"
 public class HubspotMobileChatPlugin: NSObject, FlutterPlugin, HubspotHostApi {
 
   private var flutterApi: HubspotFlutterApi?
+  /// Keeps the current chat's theme injector (its script handler) alive.
+  private var themeInjector: ChatThemeInjector?
 
   public static func register(with registrar: FlutterPluginRegistrar) {
     let instance = HubspotMobileChatPlugin()
@@ -57,7 +59,7 @@ public class HubspotMobileChatPlugin: NSObject, FlutterPlugin, HubspotHostApi {
   }
 
   func openChat(
-    chatFlow: String?, pushData: PushData?,
+    chatFlow: String?, pushData: PushData?, theme: ChatThemePayload?,
     completion: @escaping (Result<Void, Error>) -> Void
   ) {
     DispatchQueue.main.async {
@@ -69,7 +71,26 @@ public class HubspotMobileChatPlugin: NSObject, FlutterPlugin, HubspotHostApi {
       }
       let chatView = HubspotChatView(manager: HubspotManager.shared, chatFlow: chatFlow)
       let host = UIHostingController(rootView: chatView)
-      top.present(host, animated: true) { completion(.success(())) }
+      guard let theme else {
+        // No theme: HubSpot's chat exactly as before.
+        self.themeInjector = nil
+        top.present(host, animated: true) { completion(.success(())) }
+        return
+      }
+      if let dark = theme.dark {
+        host.overrideUserInterfaceStyle = dark ? .dark : .light
+        // A presented sheet is "elevated", which turns the SDK's
+        // systemBackground gray in dark; keep it the base (page) color.
+        if #available(iOS 17.0, *) {
+          host.traitOverrides.userInterfaceLevel = .base
+        }
+      }
+      let injector = ChatThemeInjector(css: theme.css)
+      self.themeInjector = injector
+      top.present(host, animated: true) {
+        injector.attach(to: host.view)
+        completion(.success(()))
+      }
     }
   }
 

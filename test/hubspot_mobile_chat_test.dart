@@ -1,3 +1,5 @@
+import 'dart:ui' show Brightness, Color;
+
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hubspot_mobile_chat/hubspot_mobile_chat.dart';
@@ -13,6 +15,7 @@ class _FakeHostApi extends HubspotHostApi {
   String? lastToken;
   String? lastChatFlow;
   PushData? lastPushData;
+  ChatThemePayload? lastTheme;
   String? lastPushToken;
   Object? throwOnConfigure;
 
@@ -36,10 +39,15 @@ class _FakeHostApi extends HubspotHostApi {
   }
 
   @override
-  Future<void> openChat(String? chatFlow, PushData? pushData) async {
+  Future<void> openChat(
+    String? chatFlow,
+    PushData? pushData,
+    ChatThemePayload? theme,
+  ) async {
     calls.add('openChat');
     lastChatFlow = chatFlow;
     lastPushData = pushData;
+    lastTheme = theme;
   }
 
   @override
@@ -82,6 +90,32 @@ void main() {
     await plugin.openChat(chatFlow: 'support', pushData: pd);
     expect(fake.lastChatFlow, 'support');
     expect(fake.lastPushData?.threadId, 't1');
+    expect(fake.lastTheme, isNull);
+  });
+
+  test('openChat without colors or brightness sends no theme', () async {
+    await plugin.openChat(theme: const HubspotChatTheme());
+    expect(fake.lastTheme, isNull);
+  });
+
+  test('openChat sends generated CSS and dark flag', () async {
+    await plugin.openChat(
+      theme: const HubspotChatTheme(
+        brightness: Brightness.dark,
+        background: Color(0xFF000000),
+        text: Color(0xFFFFFFFF),
+        customCss: '.x{}',
+      ),
+    );
+    final theme = fake.lastTheme!;
+    expect(theme.dark, isTrue);
+    expect(theme.background, 0xFF000000);
+    expect(theme.css, contains(':root{color-scheme:dark}'));
+    expect(theme.css, contains('html,body{background-color:rgba(0,0,0,1.000) !important}'));
+    expect(theme.css, contains('color:rgba(255,255,255,1.000) !important'));
+    expect(theme.css, endsWith('.x{}'));
+    // Null colors emit no rule for that part.
+    expect(theme.css, isNot(contains('consentPromptButtons')));
   });
 
   test(

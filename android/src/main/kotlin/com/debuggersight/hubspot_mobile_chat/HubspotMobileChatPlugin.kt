@@ -89,6 +89,7 @@ class HubspotMobileChatPlugin :
     override fun openChat(
         chatFlow: String?,
         pushData: PushData?,
+        theme: ChatThemePayload?,
         callback: (Result<Unit>) -> Unit,
     ) {
         val host = activity
@@ -103,6 +104,8 @@ class HubspotMobileChatPlugin :
         // HubspotWebActivity reads "chatflow" (lowercase) + "hsPushData" extras.
         val intent = Intent(host, HubspotWebActivity::class.java)
         chatFlow?.let { intent.putExtra("chatflow", it) }
+        // No theme: HubSpot's chat exactly as before.
+        theme?.let { ChatThemeInjector(host.application, it).register() }
         host.startActivity(intent)
         callback(Result.success(Unit))
     }
